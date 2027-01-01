@@ -1,0 +1,157 @@
+openapi: 3.0.3
+info:
+  title: Simple Inventory API
+  description: This is a simple API
+  version: 1.0.0
+  contact:
+    email: you@your-company.com
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+servers:
+- url: /sabit/ConnectorAPI/1.0.0
+tags:
+- name: admins
+  description: Secured Admin-only calls
+- name: developers
+  description: Operations available to regular developers
+security:
+- APIKeyHeader: []
+paths:
+  /uploadFile:
+    post:
+      tags:
+      - admins
+      summary: uploads a file
+      description: Adds a file to the upload directory
+      operationId: uploadFile
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                uploadedFile:
+                  description: file to add
+                  type: string
+                  format: binary
+                additionalMetadata:
+                  description: Additional data to pass to server
+                  type: string
+      responses:
+        '200':
+          description: file saved
+        '400':
+          description: invalid input, object invalid
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /inventory:
+    get:
+      tags:
+      - developers
+      summary: searches inventory
+      description: |
+        By passing in the appropriate options, you can search for
+        available inventory in the system
+      operationId: searchInventory
+      parameters:
+      - name: searchString
+        in: query
+        description: pass an optional search string for looking up inventory
+        schema:
+          type: string
+      - name: skip
+        in: query
+        description: number of records to skip for pagination
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+      - name: limit
+        in: query
+        description: maximum number of records to return
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 50
+      responses:
+        '200':
+          description: search results matching criteria
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InventoryItem'
+        '400':
+          description: bad input parameter
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+    post:
+      tags:
+      - admins
+      summary: adds an inventory item
+      description: Adds an item to the system
+      operationId: addInventory
+      requestBody:
+        description: Inventory item to add
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventoryItem'
+      responses:
+        '200':
+          description: item saved
+        '400':
+          description: invalid input, object invalid
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+components:
+  securitySchemes:
+    # API_KEY_AUTH: abcdef12345
+    APIKeyHeader:
+      type: apiKey
+      in: header
+      name: API_KEY_AUTH
+  responses:
+    UnauthorizedError:
+      description: Unauthorized
+  schemas:
+    InventoryItem:
+      type: object
+      required:
+      - id
+      - manufacturer
+      - name
+      - releaseDate
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        releaseDate:
+          type: string
+        manufacturer:
+          $ref: '#/components/schemas/Manufacturer'
+      example:
+        id: d290f1ee-6c54-4b01-90e6-d701748f0851
+        name: Widget Adapter
+        releaseDate: '2016-08-29T09:12:33.001Z'
+        manufacturer:
+          name: ACME Corporation
+          homePage: https://www.acme-corp.com
+          phone: 408-867-5309
+    Manufacturer:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+        homePage:
+          type: string
+        phone:
+          type: string

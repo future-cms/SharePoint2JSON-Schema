@@ -1,27 +1,19 @@
 'use strict';
 
-var utils = require('../utils/writer.js');
-var Admins = require('../service/AdminsService');
-var Uploads = require('../service/UploadService');
+const adminsService = require('../service/AdminsService');
+const uploadService = require('../service/UploadService');
+const { getPageContext } = require('../utils/pageContext');
 
-module.exports.addInventory = function addInventory (req, res, next) {
-  var inventoryItem = req.swagger.params['inventoryItem'].value;
-  Admins.addInventory(inventoryItem)
-    .then(function (response) {
-      utils.writeJson(res, response);
-    })
-    .catch(function (response) {
-      utils.writeJson(res, response);
-    });
+exports.addInventory = async (req, res) => {
+  await adminsService.addInventory(req.body, getPageContext(req));
+  res.type('json').end();
 };
 
-module.exports.uploadFile = function addInventory (req, res, next) {
-  var uploadedFile = req.swagger.params['uploadedFile'].value;
-  Uploads.uploadFile( uploadedFile)
-    .then(function (response) {
-      utils.writeJson(res, response);
-    })
-    .catch(function (response) {
-      utils.writeJson(res, response);
-    });
+exports.uploadFile = async (req, res) => {
+  const uploadedFile = req.files?.find((file) => file.fieldname === 'uploadedFile');
+  if (!uploadedFile) {
+    throw Object.assign(new Error('uploadedFile is required'), { status: 400 });
+  }
+  await uploadService.uploadFile(uploadedFile, getPageContext(req));
+  res.type('json').end();
 };
